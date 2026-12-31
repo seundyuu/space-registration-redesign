@@ -239,6 +239,15 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .cross::after { top: 50%; left: -8px; right: -8px; height: 2px; transform: translateY(-50%); }
 .floorplan:not(:focus-visible) .cross { opacity: .5; }
 /* 직접 찍은 핀은 속이 빈 원, GPS로 찍힌 핀은 채운 원 — 색 외에 모양으로도 구분 */
+/* 위치 바꾸기: 옮기는 핀은 크게 + 끌 수 있는 커서, 원래 자리는 점선 핀으로 남겨 어디서 어디로 옮기는지 보이게. '확인'을 눌러야 바뀐다 */
+.pin.moving { z-index: 4; }
+.pin.moving b { cursor: grab; transform: scale(1.2); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 7px rgba(47,107,255,.25); touch-action: none; }
+.pin.moving b:active { cursor: grabbing; }
+.pin.moving span { opacity: 1; transform: translate(-50%, 0); }
+.pin.ghost b { background: rgba(255,255,255,.85); color: var(--muted-foreground); box-shadow: none; border: 1.5px dashed var(--muted-foreground); pointer-events: none; }
+.move-bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 300; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 4px 12px rgba(0,0,0,.14); white-space: nowrap; max-width: calc(100% - 24px); }
+.move-bar .mb-t { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.move-bar .btn { height: 36px; padding: 0 14px; border-radius: var(--radius-md); flex: none; }
 .pin.manual b { background: #fff; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px rgba(47,107,255,.2); }
 .map-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 0; }
 .map-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 99px; vertical-align: -1px; margin-right: 4px; }
@@ -354,13 +363,18 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .pin span { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); font-size: 12px; font-weight: 600; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.12); opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; z-index: 2; }
 .pin:has(b:hover) { z-index: 3; }
 /* 학습용 안내(1번 사진): 하늘색 카드 + 깜빡이는 안내 문구 + 핀 둘레 파동. 핀 이름표는 계속 보이게 */
-.row.coach { background: #eef7ff; border-color: #a9d8ff; }
+.row.coach, .row.hl { background: #eef7ff; border-color: #a9d8ff; }
+/* 지도에서 핀을 누르면: 그 핀이 깜빡이고(안내 때와 같은 파동) 옆 목록의 같은 사진 줄이 하늘색이 되며, 목록이 길면 그 줄까지 스크롤된다 */
+.floorplan.idle .pin b { cursor: pointer; }
 .coach-tip { color: #1a8cff; font-weight: 600; animation: coach-blink 1.2s ease-in-out infinite; }
-.pin.coach { z-index: 3; }
-/* 몰린 핀 묶음: 번호 핀과 헷갈리지 않게 'N장' 알약 모양, 누르면 펼쳐진다 */
-.pin-cl b { width: auto; min-width: 40px; height: 26px; padding: 0 9px; font-size: 12px; font-weight: 700; background: var(--foreground); box-shadow: 0 0 0 3px rgba(10,10,10,.15); cursor: pointer; }
-.pin.coach b { animation: coach-ring 1.4s ease-out infinite; }
-.pin.coach span { opacity: 1; transform: translate(-50%, 0); background: #eef7ff; border-color: #a9d8ff; }
+.pin.coach, .pin.hl { z-index: 3; }
+/* 몰린 핀 묶음: 번호 핀과 헷갈리지 않게 'N장' 알약 모양, 누르면 펼쳐진다.
+   알약 뒤의 옅은 원은 '여기 여러 장이 몰려 있다'는 표시 — 장수가 많을수록 조금 커진다(--halo). 숫자 든 원으로 바꾸지 않은 건 번호 핀과 구분하려고 */
+.pin-cl { isolation: isolate; }
+.pin-cl::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--halo, 56px); height: var(--halo, 56px); transform: translate(-50%, -50%); border-radius: 50%; background: rgba(10,10,10,.1); border: 1px solid rgba(10,10,10,.22); z-index: -1; pointer-events: none; }
+.pin-cl b { width: auto; min-width: 40px; height: 26px; padding: 0 9px; font-size: 12px; font-weight: 700; background: var(--foreground); box-shadow: 0 0 0 2px #fff; cursor: pointer; }
+.pin.coach b, .pin.hl b { animation: coach-ring 1.4s ease-out infinite; }
+.pin.coach span, .pin.hl span { opacity: 1; transform: translate(-50%, 0); background: #eef7ff; border-color: #a9d8ff; }
 @keyframes coach-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 @keyframes coach-ring { 0% { box-shadow: 0 0 0 0 rgba(56,170,255,.6); } 100% { box-shadow: 0 0 0 14px rgba(56,170,255,0); } }
 .pin:has(b:hover) span { opacity: 1; transform: translate(-50%, 0); }
@@ -489,7 +503,7 @@ dialog p { margin: 0 0 16px; color: var(--muted-foreground); }
   .sidebar { display: none; }
   .m-maps { display: flex; gap: 8px; overflow-x: auto; margin: -10px -32px -14px; padding: 12px 32px 14px; scrollbar-width: none; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .coach-tip, .pin.coach b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .coach-tip, .pin.coach b, .pin.hl b { animation: none; } }
 
 /* 좁은 화면 차단: 1024px 미만에서는 작업 화면 대신 'PC에서 이용해 주세요' 안내만 보여준다.
    기준은 잰 값 — 편집 화면은 972px 아래에서 360 보기 도구 막대(360px)가 가운데 칸을 넘치고, 900px부터는 3단이 세로로 무너진다.
@@ -596,7 +610,7 @@ const DEMO_LL = {
 };
 
 // maps: 방문자 화면의 지도 한 장 = 지도 하나. 층·구역 구분 없이 이름은 관리자가 붙인다
-const state = { step: 0, name: '', scale: null, maps: [], active: 0, sel: null, cursor: { x: 50, y: 50 }, vis: 'private', touched: false, nameTouched: false, checked: new Set() };
+const state = { step: 0, name: '', scale: null, maps: [], active: 0, sel: null, move: null, hl: null, cursor: { x: 50, y: 50 }, vis: 'private', touched: false, nameTouched: false, checked: new Set() };
 let uid = 1;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -690,7 +704,7 @@ function nvMarks(m) {
   const { map } = m.nv, proj = map.getProjection();
   const pts = m.images.filter(i => i.pin && i.pin.lat !== undefined), spot = i => `${i.pin.lat.toFixed(5)},${i.pin.lng.toFixed(5)}`;
   const px = i => proj.fromCoordToOffset(new naver.maps.LatLng(i.pin.lat, i.pin.lng));
-  const solo = i => i.id === state.sel || i.id === m.coach;
+  const solo = i => i.id === state.sel || i.id === m.coach || i.id === state.hl;
   const groups = [];
   pts.forEach(i => {
     const p = px(i);
@@ -700,7 +714,7 @@ function nvMarks(m) {
   const maxed = map.getZoom() >= map.getMaxZoom();
   const out = [];
   groups.forEach(g => { if (g.items.length > 1 && (maxed || new Set(g.items.map(spot)).size === 1)) g.items.forEach((i, k) => out.push({ items: [i], ring: g.items, k })); else out.push(g); });
-  const sig = out.map(g => g.items.map(i => `${i.id}${i.auto ? 'a' : 'm'}`).join('.')).join('|') + `|${m.coach}|${state.sel}`;
+  const sig = out.map(g => g.items.map(i => `${i.id}${i.auto ? 'a' : 'm'}`).join('.')).join('|') + `|${m.coach}|${state.sel}|${state.hl}|${state.move ? JSON.stringify(pts.find(i => i.id === state.move.id)?.pin) : ''}`;
   if (sig === m.nv.sig) return;
   m.nv.sig = sig;
   m.nv.markers.forEach(k => k.setMap(null));
@@ -709,16 +723,26 @@ function nvMarks(m) {
     if (g.items.length === 1) {
       // 펼칠 묶음이면 묶음 안 순서로, 아니면 같은 자리끼리 둘레에 놓는다
       const i = g.items[0], sg = g.ring || same[spot(i)], k = g.ring ? g.k : sg.indexOf(i), r = sg.length > 1 ? 16 + Math.max(0, sg.length - 6) * 2 : 0, a = -Math.PI / 2 + k * 2 * Math.PI / sg.length;
-      return new naver.maps.Marker({ map, position: new naver.maps.LatLng(i.pin.lat, i.pin.lng), title: i.name,
-        icon: { content: `<div class="pin static${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`, anchor: new naver.maps.Point(11 - r * Math.cos(a), 11 - r * Math.sin(a)) } });
+      const moving = state.move?.id === i.id;
+      const mk = new naver.maps.Marker({ map, position: new naver.maps.LatLng(i.pin.lat, i.pin.lng), title: i.name, draggable: moving, zIndex: moving ? 100 : undefined,
+        icon: { content: `<div class="pin static${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${moving ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`, anchor: moving ? new naver.maps.Point(11, 11) : new naver.maps.Point(11 - r * Math.cos(a), 11 - r * Math.sin(a)) } });
+      // 옮기는 핀은 끌어서 놓을 수 있다. 놓은 자리가 임시 위치가 되고, '확인'을 눌러야 바뀐다
+      naver.maps.Event.addListener(mk, 'click', () => { if (!state.sel) setHl(i.id); });
+      if (moving) naver.maps.Event.addListener(mk, 'dragend', () => { const p = mk.getPosition(); pinLL(p.lat(), p.lng()); });
+      return mk;
     }
     const b = new naver.maps.LatLngBounds(); g.items.forEach(i => b.extend(new naver.maps.LatLng(i.pin.lat, i.pin.lng)));
     const nums = g.items.map(i => m.images.indexOf(i) + 1).sort((x, y) => x - y);
     const mk = new naver.maps.Marker({ map, position: b.getCenter(), title: `사진 ${nums.join(', ')}번 · 눌러서 펼치기`, zIndex: 50,
-      icon: { content: `<div class="pin static pin-cl"><b>${g.items.length}장</b><span>${nums.join(' · ')}번</span></div>`, anchor: new naver.maps.Point(20, 13) } });
+      icon: { content: `<div class="pin static pin-cl" style="--halo:${Math.min(52 + g.items.length * 4, 88)}px"><b>${g.items.length}장</b><span>${nums.join(' · ')}번</span></div>`, anchor: new naver.maps.Point(20, 13) } });
     naver.maps.Event.addListener(mk, 'click', () => { map.fitBounds(b, { top: 60, right: 60, bottom: 60, left: 60 }); });
     return mk;
   });
+  // 옮기는 중이면 원래 자리에 점선 핀을 남긴다
+  const mv = state.move, mi = mv && pts.find(i => i.id === mv.id);
+  if (mi && mv.pin.lat !== undefined && (mv.pin.lat !== mi.pin.lat || mv.pin.lng !== mi.pin.lng))
+    m.nv.markers.push(new naver.maps.Marker({ map, position: new naver.maps.LatLng(mv.pin.lat, mv.pin.lng), clickable: false, zIndex: 1,
+      icon: { content: `<div class="pin static ghost"><b>${m.images.indexOf(mi) + 1}</b></div>`, anchor: new naver.maps.Point(11, 11) } }));
 }
 const placed = m => m.images.filter(i => i.pin).length;
 const isSingle = () => state.scale === 'single';
@@ -941,6 +965,7 @@ const NAVER_SVG = `<svg viewBox="0 0 400 250" aria-hidden="true">
   <text x="394" y="244" font-size="9" fill="#7a7a7a" text-anchor="end" font-family="sans-serif">© NAVER Corp.</text></svg>`;
 function guide(m) {
   const s = m.images.find(i => i.id === state.sel), todo = m.images.length - placed(m);
+  if (s && state.move) return `‘${s.name}’ 핀을 끌거나 지도에서 새 위치를 눌러주세요. 맞으면 ‘확인’을 눌러요. 키보드는 방향키로 옮기고 Enter로 확인해요.`;
   if (s) return `‘${s.name}’ 위치를 지도에서 눌러주세요. 키보드는 방향키로 옮기고 Enter로 찍어요.`;
   if (!m.images.length) return m.source === 'naver' ? '360이미지를 올리면 촬영 위치에 맞춰 자동으로 찍혀요.' : '360이미지를 추가하고, 사진마다 지도 위 위치를 찍어주세요.';
   if (todo) return m.source === 'naver' ? '촬영 위치가 없는 사진은 ‘찍기’를 누르고 지도에서 위치를 골라주세요.' : '‘찍기’를 누르고 지도에서 위치를 골라주세요.';
@@ -959,9 +984,12 @@ function workspace(m) {
         aria-label="${esc(dn(m))} ${SRC[m.source]}${s ? `, ‘${esc(s.name)}’ 위치 고르는 중` : ''}">
         ${isReal(m) ? '<div class="nmap-slot" id="nmapSlot"></div>'
           : (m.source === 'naver' ? NAVER_SVG : m.planUrl ? `<img class="plan-img" src="${m.planUrl}" alt="">` : PLAN_SVG)
-            + pl.map(i => `<div class="pin${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}" style="left:${i.pin.x}%;top:${i.pin.y}%"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`).join('')}
-        ${s ? `<div class="cross" id="cross" style="left:${isReal(m) ? 50 : c.x}%;top:${isReal(m) ? 50 : c.y}%" aria-hidden="true"></div>` : ''}
+            + pl.map(i => { const mv = state.move?.id === i.id ? state.move : null;
+              return (mv && (mv.pin.x !== i.pin.x || mv.pin.y !== i.pin.y) ? `<div class="pin ghost" style="left:${mv.pin.x}%;top:${mv.pin.y}%" aria-hidden="true"><b>${m.images.indexOf(i) + 1}</b></div>` : '')
+                + `<div class="pin${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${mv ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}" data-pin="${i.id}" style="left:${i.pin.x}%;top:${i.pin.y}%"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`; }).join('')}
+        ${s && !(state.move && !isReal(m)) ? `<div class="cross" id="cross" style="left:${isReal(m) ? 50 : c.x}%;top:${isReal(m) ? 50 : c.y}%" aria-hidden="true"></div>` : ''}
       </div>
+      ${s && state.move ? `<div class="move-bar" role="group" aria-label="${esc(s.name)} 위치 바꾸기"><span class="mb-t t-sm">‘${esc(s.name)}’ 옮기는 중</span><button class="btn btn-outline" type="button" data-move="cancel">취소</button><button class="btn btn-primary" type="button" data-move="ok">확인</button></div>` : ''}
       <p class="sr-only" id="crossPos" aria-live="polite">${s ? (isReal(m) ? '방향키로 지도를 옮겨 가운데 십자선에 맞추고 Enter로 찍어요.' : `가로 ${Math.round(c.x)}%, 세로 ${Math.round(c.y)}%`) : ''}</p>
     </div>
     <div class="ws-list${m.images.length ? '' : ' is-empty'}" aria-labelledby="imgH">
@@ -997,15 +1025,15 @@ function listHead(m) {
 function row(img) {
   const m = cur(), n = m.images.indexOf(img) + 1, sel = state.sel === img.id;
   const status = img.pin ? (img.auto ? '✓ 자동으로 찍힘' : '✓ 직접 찍음') : m.source === 'naver' && !img.gps && !img.ll ? '촬영 위치 없음' : '위치 없음';
-  const ck = state.checked.has(img.id), coach = m.coach === img.id && !sel;
+  const ck = state.checked.has(img.id), coach = m.coach === img.id && !sel, hl = state.hl === img.id && !sel;
   // 직접 옮긴 핀인데 촬영 위치(GPS)가 있으면, 상태 줄 끝에서 이 사진만 GPS 위치로 되돌린다
   const canGps = m.source === 'naver' && img.pin && !img.auto && (img.gps || img.ll);
   const up = img.up != null;
-  return `<li class="row${ck ? ' checked' : ''}${coach ? ' coach' : ''}"${sel ? ' aria-current="true"' : ''}>
+  return `<li class="row${ck ? ' checked' : ''}${coach ? ' coach' : ''}${hl ? ' hl' : ''}"${sel ? ' aria-current="true"' : ''}>
     <input class="img-ck" type="checkbox" data-ck="${img.id}"${ck ? ' checked' : ''} aria-label="${esc(img.name)} 선택">
     <span class="row-th" style="background:${img.url ? `url('${img.url}') center/cover` : `linear-gradient(180deg,${img.c[0]} 0 55%,${img.c[1]} 55%)`}" aria-hidden="true"><b>${n}</b>${up ? `<i class="row-up" data-up-ring="${img.id}" style="--p:${img.up}"></i>` : ''}</span>
     <span class="row-main"><span class="t-sm-sb row-name">${esc(img.name)}</span>${up ? `<span class="t-xs muted" data-up-txt="${img.id}">올리는 중 ${Math.round(img.up)}%</span>` : `<span class="t-xs ${img.pin ? 'ok-text' : 'muted'}${canGps ? ' row-st' : ''}">${status}${canGps ? `<button class="row-gps" type="button" data-gps="${img.id}" aria-label="${esc(img.name)} GPS 위치로 되돌리기">GPS로 되돌리기</button>` : ''}</span>`}${coach ? `<span class="coach-tip t-xs">지도에서 ${n}번 위치가 맞는지 확인해 보세요</span>` : ''}</span>
-    <button class="btn ${sel ? 'btn-primary' : 'btn-outline'} row-btn${!sel && !img.pin ? ' todo' : ''}" type="button" data-sel="${img.id}" aria-pressed="${sel}" aria-label="${esc(img.name)} 위치 ${sel ? '고르는 중, 취소' : img.pin ? '바꾸기' : '찍기'}">${sel ? '고르는 중' : img.pin ? '바꾸기' : '찍기'}</button>
+    <button class="btn ${sel ? 'btn-primary' : 'btn-outline'} row-btn${!sel && !img.pin ? ' todo' : ''}" type="button" data-sel="${img.id}" aria-pressed="${sel}" aria-label="${esc(img.name)} 위치 ${sel ? (state.move ? '옮기는 중, 취소' : '고르는 중, 취소') : img.pin ? '바꾸기' : '찍기'}">${sel ? (state.move ? '옮기는 중' : '고르는 중') : img.pin ? '바꾸기' : '찍기'}</button>
     <button class="btn btn-ghost icon-btn row-del" type="button" data-del="${img.id}" aria-label="${esc(img.name)} 삭제"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
   </li>`;
 }
@@ -1084,6 +1112,9 @@ window.addEventListener('popstate', e => {
   fromPop = true; go(st);
 });
 function render(focusTitle) {
+  // 위치 바꾸기를 '확인' 없이 벗어나면(다른 사진·지도·단계로 이동, 삭제 등) 원래 자리로 되돌린다
+  if (state.move && state.sel !== state.move.id) cancelMove();
+  if (state.sel) state.hl = null;
   syncHistory();
   renderStepper(); renderTitle(); renderSidebar();
   $('#view').innerHTML = state.step > 0 && !state.maps.length ? vNeedScale() : [vBasics, vMaps, vReview][state.step]();
@@ -1093,10 +1124,10 @@ function render(focusTitle) {
   renderBar();
   if (focusTitle) $('#titleBlock h1').focus();
 }
-function go(step) { state.step = Math.max(0, Math.min(2, step)); state.sel = null; render(true); }
+function go(step) { state.step = Math.max(0, Math.min(2, step)); state.sel = null; state.hl = null; render(true); }
 // 사이드바(데스크톱)와 칩 목록(모바일) 중 화면에 보이는 쪽으로 포커스
 const mapBtn = i => [...document.querySelectorAll(`[data-map="${i}"]`)].find(e => e.offsetParent);
-function openMap(i, focusSel) { state.active = i; state.step = 1; state.sel = null; render(); (focusSel ? $(focusSel) : mapBtn(i))?.focus(); }
+function openMap(i, focusSel) { state.active = i; state.step = 1; state.sel = null; state.hl = null; render(); (focusSel ? $(focusSel) : mapBtn(i))?.focus(); }
 
 // 복합 공간은 처음부터 지도 2장으로 시작한다. 단일로 바꾸면 비어 있는 지도만 정리한다
 const blank = m => !m.label.trim() && !m.source && !m.images.length;
@@ -1185,6 +1216,8 @@ document.addEventListener('pointercancel', mcEnd);
 document.addEventListener('click', e => { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('.m-chip[data-mc]')) e.preventDefault(); });
 document.addEventListener('click', e => {
+  const pinEl = !state.sel && e.target.closest?.('#plan [data-pin] b');
+  if (pinEl) { setHl(+pinEl.parentElement.dataset.pin); return; }
   const t = e.target.closest('button, #plan, a[href="#"], #backBtn');
   if (!t) return;
   if (t.matches('a[href="#"]')) { e.preventDefault(); toast('시안이라 이동하지 않아요'); return; }
@@ -1226,8 +1259,18 @@ document.addEventListener('click', e => {
     if (m.coach) endCoach();
     const id = +t.dataset.sel;
     if (state.sel === id) { state.sel = null; render(); $(`[data-sel="${id}"]`)?.focus(); return; }
+    cancelMove();
     const img = m.images.find(i => i.id === id);
+    // 이미 찍힌 핀은 '바꾸기 → 옮기기 → 확인' 순서로: 눌러도 바로 바뀌지 않고, 확인을 눌러야 바뀐다. 처음 찍는 사진은 한 번 누르면 바로 찍힌다(여러 장을 이어서 찍기 위해)
+    if (img.pin) state.move = { id, pin: { ...img.pin }, auto: img.auto };
     state.sel = id; state.cursor = img.pin ? { ...img.pin } : { x: 50, y: 50 }; render(); $('#plan')?.focus(); return;
+  }
+  if (t.dataset.move) {
+    const id = state.move.id, img = m.images.find(i => i.id === id), ok = t.dataset.move === 'ok';
+    const changed = ok && JSON.stringify(img.pin) !== JSON.stringify(state.move.pin);
+    if (ok) state.move = null;
+    state.sel = null; render();
+    toast(changed ? `‘${img.name}’ 위치를 바꿨어요` : `‘${img.name}’ 위치를 그대로 뒀어요`); $(`[data-sel="${id}"]`)?.focus(); return;
   }
   if (t.id === 'delSel') {
     const gone = m.images.filter(i => state.checked.has(i.id)), all = gone.length === m.images.length;
@@ -1251,7 +1294,7 @@ document.addEventListener('click', e => {
     });
     return;
   }
-  if (t.id === 'plan' && state.sel && !isReal(m)) { const r = t.getBoundingClientRect(); pin((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }
+  if (t.id === 'plan' && state.sel && !isReal(m)) { if (dragJustEnded || e.target.closest('.pin.moving')) return; const r = t.getBoundingClientRect(); pin((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }
 });
 document.addEventListener('keydown', e => {
   // 지도: 방향키로 십자선을 옮기고(Shift는 크게) Enter로 찍기, Esc로 취소
@@ -1265,6 +1308,12 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'plan' && state.sel) {
     const d = e.shiftKey ? 10 : 2, c = state.cursor;
     const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+    if (mv && state.move) {
+      e.preventDefault(); const img = cur().images.find(i => i.id === state.sel);
+      c.x = Math.max(6, Math.min(90, c.x + mv[0])); c.y = Math.max(8, Math.min(92, c.y + mv[1])); img.pin = { x: c.x, y: c.y }; img.auto = false;
+      render(); $('#plan').focus(); $('#crossPos').textContent = `가로 ${Math.round(c.x)}%, 세로 ${Math.round(c.y)}%`; return;
+    }
+    if (state.move && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('[data-move="ok"]').click(); return; }
     if (mv) {
       e.preventDefault(); c.x = Math.max(4, Math.min(96, c.x + mv[0])); c.y = Math.max(6, Math.min(94, c.y + mv[1]));
       const x = $('#cross'); x.style.left = c.x + '%'; x.style.top = c.y + '%';
@@ -1311,8 +1360,32 @@ function menuAct(act) {
     });
   }
 }
+// 지도 핀 누르기: 그 사진을 강조(핀 깜빡임 + 목록 줄 하늘색)하고 목록에서 보이게 스크롤. 같은 핀을 다시 누르면 풀린다
+function setHl(id) {
+  if (cur().coach) endCoach();
+  state.hl = state.hl === id ? null : id; render();
+  $('.row.hl')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+// 위치 바꾸기 취소: 옮기던 핀을 원래 자리·원래 상태(자동/직접)로
+function cancelMove() {
+  const mv = state.move; if (!mv) return; state.move = null;
+  state.maps.forEach(x => { const i = x.images.find(i => i.id === mv.id); if (i) { i.pin = mv.pin; i.auto = mv.auto; } });
+}
+// 핀 끌어 옮기기(평면도·예시 지도). 네이버 지도는 마커 자체를 끌 수 있게 한다(nvMarks)
+let dragJustEnded = false;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.pin.moving:not(.static) b'); if (!b || !state.move) return;
+  const el = b.parentElement, plan = $('#plan'), img = cur().images.find(i => i.id === state.move.id);
+  e.preventDefault(); b.setPointerCapture(e.pointerId);
+  let pos = null;
+  const mv = ev => { const r = plan.getBoundingClientRect(); pos = { x: Math.max(6, Math.min(90, (ev.clientX - r.left) / r.width * 100)), y: Math.max(8, Math.min(92, (ev.clientY - r.top) / r.height * 100)) }; el.style.left = pos.x + '%'; el.style.top = pos.y + '%'; };
+  const up = () => { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up);
+    if (pos) { img.pin = pos; img.auto = false; state.cursor = { ...pos }; dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 0); render(); $('[data-move="ok"]')?.focus(); } };
+  b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+});
 function pinLL(lat, lng) {
   const m = cur(), img = m.images.find(i => i.id === state.sel);
+  if (state.move) { img.pin = { lat, lng }; img.auto = false; render(); $('[data-move="ok"]')?.focus(); return; }
   img.pin = { lat, lng }; img.auto = false;
   const nx = m.images.find(i => !i.pin); state.sel = nx ? nx.id : null;
   render(); toast(`‘${img.name}’ 위치를 찍었어요${nx ? ` · 다음은 ‘${nx.name}’` : ''}`); $('#plan')?.focus();
@@ -1405,6 +1478,7 @@ document.addEventListener('drop', e => {
 });
 function pin(x, y) {
   const m = cur(), img = m.images.find(i => i.id === state.sel);
+  if (state.move) { img.pin = { x: Math.max(6, Math.min(90, x)), y: Math.max(8, Math.min(92, y)) }; img.auto = false; state.cursor = { ...img.pin }; render(); $('[data-move="ok"]')?.focus(); return; }
   img.pin = { x: Math.max(6, Math.min(90, x)), y: Math.max(8, Math.min(92, y)) }; img.auto = false;
   const nx = m.images.find(i => !i.pin); state.sel = nx ? nx.id : null; state.cursor = { x: 50, y: 50 };
   render(); toast(`‘${img.name}’ 위치를 찍었어요${nx ? ` · 다음은 ‘${nx.name}’` : ''}`); $('#plan')?.focus();

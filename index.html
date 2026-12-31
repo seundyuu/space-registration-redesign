@@ -239,12 +239,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .cross::after { top: 50%; left: -8px; right: -8px; height: 2px; transform: translateY(-50%); }
 .floorplan:not(:focus-visible) .cross { opacity: .5; }
 /* 직접 찍은 핀은 속이 빈 원, GPS로 찍힌 핀은 채운 원 — 색 외에 모양으로도 구분 */
-/* 위치 바꾸기: 옮기는 핀은 크게 + 끌 수 있는 커서, 원래 자리는 점선 핀으로 남겨 어디서 어디로 옮기는지 보이게. '확인'을 눌러야 바뀐다 */
+/* 위치 바꾸기: 표적(십자선)을 새 자리에 맞추고 '확인'을 누르면 핀이 표적 자리로 옮겨진다. 그 전까지 핀은 원래 자리에 그대로(이름표만 띄워 어떤 핀인지 알린다).
+   표적이 이미 '여기'를 가리키므로, 핀을 따로 끌거나 눌러서 임시로 옮기지 않는다 */
 .pin.moving { z-index: 4; }
-.pin.moving b { cursor: grab; transform: scale(1.2); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 7px rgba(47,107,255,.25); touch-action: none; }
-.pin.moving b:active { cursor: grabbing; }
 .pin.moving span { opacity: 1; transform: translate(-50%, 0); }
-.pin.ghost b { background: rgba(255,255,255,.85); color: var(--muted-foreground); box-shadow: none; border: 1.5px dashed var(--muted-foreground); pointer-events: none; }
+.floorplan .cross { z-index: 5; }
 .move-bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 300; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 4px 12px rgba(0,0,0,.14); white-space: nowrap; max-width: calc(100% - 24px); }
 .move-bar .mb-t { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .move-bar .btn { height: 36px; padding: 0 14px; border-radius: var(--radius-md); flex: none; }
@@ -677,7 +676,7 @@ function mountNaver(m) {
   if (!m.nv) {
     const el = document.createElement('div'); el.className = 'nmap';
     const map = new naver.maps.Map(el, { center: new naver.maps.LatLng(DEFAULT_LL.lat, DEFAULT_LL.lng), zoom: 16, mapDataControl: false, scaleControl: false });
-    naver.maps.Event.addListener(map, 'click', e => { if (cur() === m && state.sel) pinLL(e.coord.lat(), e.coord.lng()); });
+    naver.maps.Event.addListener(map, 'click', e => { if (cur() !== m || !state.sel) return; if (state.move) { map.panTo(e.coord); return; } pinLL(e.coord.lat(), e.coord.lng()); });
     m.nv = { el, map, markers: [] };
     // 확대·이동이 끝날 때마다 묶음을 다시 계산(묶음이 그대로면 다시 그리지 않음)
     naver.maps.Event.addListener(map, 'idle', () => { if (cur() === m && m.nv.el.isConnected) nvMarks(m); });
@@ -724,11 +723,8 @@ function nvMarks(m) {
       // 펼칠 묶음이면 묶음 안 순서로, 아니면 같은 자리끼리 둘레에 놓는다
       const i = g.items[0], sg = g.ring || same[spot(i)], k = g.ring ? g.k : sg.indexOf(i), r = sg.length > 1 ? 16 + Math.max(0, sg.length - 6) * 2 : 0, a = -Math.PI / 2 + k * 2 * Math.PI / sg.length;
       const moving = state.move?.id === i.id;
-      const mk = new naver.maps.Marker({ map, position: new naver.maps.LatLng(i.pin.lat, i.pin.lng), title: i.name, draggable: moving, zIndex: moving ? 100 : undefined,
-        icon: { content: `<div class="pin static${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${moving ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`, anchor: moving ? new naver.maps.Point(11, 11) : new naver.maps.Point(11 - r * Math.cos(a), 11 - r * Math.sin(a)) } });
-      // 옮기는 핀은 끌어서 놓을 수 있다. 놓은 자리가 임시 위치가 되고, '확인'을 눌러야 바뀐다
-      naver.maps.Event.addListener(mk, 'click', () => { if (!state.sel) setHl(i.id); });
-      if (moving) naver.maps.Event.addListener(mk, 'dragend', () => { const p = mk.getPosition(); pinLL(p.lat(), p.lng()); });
+      const mk = new naver.maps.Marker({ map, position: new naver.maps.LatLng(i.pin.lat, i.pin.lng), title: i.name, zIndex: moving ? 100 : undefined,
+        icon: { content: `<div class="pin static${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${moving ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`, anchor: new naver.maps.Point(11 - r * Math.cos(a), 11 - r * Math.sin(a)) } });
       return mk;
     }
     const b = new naver.maps.LatLngBounds(); g.items.forEach(i => b.extend(new naver.maps.LatLng(i.pin.lat, i.pin.lng)));
@@ -738,11 +734,6 @@ function nvMarks(m) {
     naver.maps.Event.addListener(mk, 'click', () => { map.fitBounds(b, { top: 60, right: 60, bottom: 60, left: 60 }); });
     return mk;
   });
-  // 옮기는 중이면 원래 자리에 점선 핀을 남긴다
-  const mv = state.move, mi = mv && pts.find(i => i.id === mv.id);
-  if (mi && mv.pin.lat !== undefined && (mv.pin.lat !== mi.pin.lat || mv.pin.lng !== mi.pin.lng))
-    m.nv.markers.push(new naver.maps.Marker({ map, position: new naver.maps.LatLng(mv.pin.lat, mv.pin.lng), clickable: false, zIndex: 1,
-      icon: { content: `<div class="pin static ghost"><b>${m.images.indexOf(mi) + 1}</b></div>`, anchor: new naver.maps.Point(11, 11) } }));
 }
 const placed = m => m.images.filter(i => i.pin).length;
 const isSingle = () => state.scale === 'single';
@@ -965,7 +956,7 @@ const NAVER_SVG = `<svg viewBox="0 0 400 250" aria-hidden="true">
   <text x="394" y="244" font-size="9" fill="#7a7a7a" text-anchor="end" font-family="sans-serif">© NAVER Corp.</text></svg>`;
 function guide(m) {
   const s = m.images.find(i => i.id === state.sel), todo = m.images.length - placed(m);
-  if (s && state.move) return `‘${s.name}’ 핀을 끌거나 지도에서 새 위치를 눌러주세요. 맞으면 ‘확인’을 눌러요. 키보드는 방향키로 옮기고 Enter로 확인해요.`;
+  if (s && state.move) return isReal(m) ? `지도를 움직여 표적을 ‘${s.name}’의 새 위치에 맞추고 ‘확인’을 눌러주세요.` : `지도에서 새 위치를 눌러 표적을 옮기고 ‘확인’을 눌러주세요.`;
   if (s) return `‘${s.name}’ 위치를 지도에서 눌러주세요. 키보드는 방향키로 옮기고 Enter로 찍어요.`;
   if (!m.images.length) return m.source === 'naver' ? '360이미지를 올리면 촬영 위치에 맞춰 자동으로 찍혀요.' : '360이미지를 추가하고, 사진마다 지도 위 위치를 찍어주세요.';
   if (todo) return m.source === 'naver' ? '촬영 위치가 없는 사진은 ‘찍기’를 누르고 지도에서 위치를 골라주세요.' : '‘찍기’를 누르고 지도에서 위치를 골라주세요.';
@@ -985,9 +976,8 @@ function workspace(m) {
         ${isReal(m) ? '<div class="nmap-slot" id="nmapSlot"></div>'
           : (m.source === 'naver' ? NAVER_SVG : m.planUrl ? `<img class="plan-img" src="${m.planUrl}" alt="">` : PLAN_SVG)
             + pl.map(i => { const mv = state.move?.id === i.id ? state.move : null;
-              return (mv && (mv.pin.x !== i.pin.x || mv.pin.y !== i.pin.y) ? `<div class="pin ghost" style="left:${mv.pin.x}%;top:${mv.pin.y}%" aria-hidden="true"><b>${m.images.indexOf(i) + 1}</b></div>` : '')
-                + `<div class="pin${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${mv ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}" data-pin="${i.id}" style="left:${i.pin.x}%;top:${i.pin.y}%"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`; }).join('')}
-        ${s && !(state.move && !isReal(m)) ? `<div class="cross" id="cross" style="left:${isReal(m) ? 50 : c.x}%;top:${isReal(m) ? 50 : c.y}%" aria-hidden="true"></div>` : ''}
+              return `<div class="pin${i.auto ? '' : ' manual'}${m.coach === i.id ? ' coach' : ''}${mv ? ' moving' : ''}${state.hl === i.id ? ' hl' : ''}" data-pin="${i.id}" style="left:${i.pin.x}%;top:${i.pin.y}%"><b>${m.images.indexOf(i) + 1}</b><span>${esc(i.name)}</span></div>`; }).join('')}
+        ${s ? `<div class="cross" id="cross" style="left:${isReal(m) ? 50 : c.x}%;top:${isReal(m) ? 50 : c.y}%" aria-hidden="true"></div>` : ''}
       </div>
       ${s && state.move ? `<div class="move-bar" role="group" aria-label="${esc(s.name)} 위치 바꾸기"><span class="mb-t t-sm">‘${esc(s.name)}’ 옮기는 중</span><button class="btn btn-outline" type="button" data-move="cancel">취소</button><button class="btn btn-primary" type="button" data-move="ok">확인</button></div>` : ''}
       <p class="sr-only" id="crossPos" aria-live="polite">${s ? (isReal(m) ? '방향키로 지도를 옮겨 가운데 십자선에 맞추고 Enter로 찍어요.' : `가로 ${Math.round(c.x)}%, 세로 ${Math.round(c.y)}%`) : ''}</p>
@@ -1263,12 +1253,25 @@ document.addEventListener('click', e => {
     const img = m.images.find(i => i.id === id);
     // 이미 찍힌 핀은 '바꾸기 → 옮기기 → 확인' 순서로: 눌러도 바로 바뀌지 않고, 확인을 눌러야 바뀐다. 처음 찍는 사진은 한 번 누르면 바로 찍힌다(여러 장을 이어서 찍기 위해)
     if (img.pin) state.move = { id, pin: { ...img.pin }, auto: img.auto };
-    state.sel = id; state.cursor = img.pin ? { ...img.pin } : { x: 50, y: 50 }; render(); $('#plan')?.focus(); return;
+    state.sel = id; state.cursor = img.pin ? { ...img.pin } : { x: 50, y: 50 }; render();
+    // 실제 지도는 표적이 화면 가운데에 고정 → 지도를 옮겨 지금 핀 자리가 표적 아래에 오게 하고 시작한다
+    if (state.move && isReal(m) && img.pin.lat !== undefined) m.nv.map.setCenter(new naver.maps.LatLng(img.pin.lat, img.pin.lng));
+    $('#plan')?.focus(); return;
   }
   if (t.dataset.move) {
     const id = state.move.id, img = m.images.find(i => i.id === id), ok = t.dataset.move === 'ok';
-    const changed = ok && JSON.stringify(img.pin) !== JSON.stringify(state.move.pin);
-    if (ok) state.move = null;
+    let changed = false;
+    if (ok) {
+      if (isReal(m)) {
+        // 표적 = 지도 가운데. 2px도 안 움직였으면 그대로 둔다(자동으로 찍힌 핀이 '직접 찍음'으로 바뀌지 않게)
+        const map = m.nv.map, c = map.getCenter(), pr = map.getProjection(), a = pr.fromCoordToOffset(c), b = pr.fromCoordToOffset(new naver.maps.LatLng(img.pin.lat, img.pin.lng));
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 2) { img.pin = { lat: c.lat(), lng: c.lng() }; img.auto = false; changed = true; }
+      } else {
+        const c = state.cursor, p = { x: Math.max(6, Math.min(90, c.x)), y: Math.max(8, Math.min(92, c.y)) };
+        if (p.x !== img.pin.x || p.y !== img.pin.y) { img.pin = p; img.auto = false; changed = true; }
+      }
+      state.move = null;
+    }
     state.sel = null; render();
     toast(changed ? `‘${img.name}’ 위치를 바꿨어요` : `‘${img.name}’ 위치를 그대로 뒀어요`); $(`[data-sel="${id}"]`)?.focus(); return;
   }
@@ -1294,7 +1297,7 @@ document.addEventListener('click', e => {
     });
     return;
   }
-  if (t.id === 'plan' && state.sel && !isReal(m)) { if (dragJustEnded || e.target.closest('.pin.moving')) return; const r = t.getBoundingClientRect(); pin((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }
+  if (t.id === 'plan' && state.sel && !isReal(m)) {  const r = t.getBoundingClientRect(); pin((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); }
 });
 document.addEventListener('keydown', e => {
   // 지도: 방향키로 십자선을 옮기고(Shift는 크게) Enter로 찍기, Esc로 취소
@@ -1302,17 +1305,13 @@ document.addEventListener('keydown', e => {
     const map = cur().nv.map, d = e.shiftKey ? 160 : 40;
     const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (mv) { e.preventDefault(); map.panBy(new naver.maps.Point(mv[0], mv[1])); return; }
+    if (state.move && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('[data-move="ok"]').click(); return; }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const c = map.getCenter(); pinLL(c.lat(), c.lng()); return; }
     if (e.key === 'Escape') { const id = state.sel; state.sel = null; render(); $(`[data-sel="${id}"]`)?.focus(); return; }
   }
   if (e.target.id === 'plan' && state.sel) {
     const d = e.shiftKey ? 10 : 2, c = state.cursor;
     const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
-    if (mv && state.move) {
-      e.preventDefault(); const img = cur().images.find(i => i.id === state.sel);
-      c.x = Math.max(6, Math.min(90, c.x + mv[0])); c.y = Math.max(8, Math.min(92, c.y + mv[1])); img.pin = { x: c.x, y: c.y }; img.auto = false;
-      render(); $('#plan').focus(); $('#crossPos').textContent = `가로 ${Math.round(c.x)}%, 세로 ${Math.round(c.y)}%`; return;
-    }
     if (state.move && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('[data-move="ok"]').click(); return; }
     if (mv) {
       e.preventDefault(); c.x = Math.max(4, Math.min(96, c.x + mv[0])); c.y = Math.max(6, Math.min(94, c.y + mv[1]));
@@ -1371,21 +1370,8 @@ function cancelMove() {
   const mv = state.move; if (!mv) return; state.move = null;
   state.maps.forEach(x => { const i = x.images.find(i => i.id === mv.id); if (i) { i.pin = mv.pin; i.auto = mv.auto; } });
 }
-// 핀 끌어 옮기기(평면도·예시 지도). 네이버 지도는 마커 자체를 끌 수 있게 한다(nvMarks)
-let dragJustEnded = false;
-document.addEventListener('pointerdown', e => {
-  const b = e.target.closest?.('.pin.moving:not(.static) b'); if (!b || !state.move) return;
-  const el = b.parentElement, plan = $('#plan'), img = cur().images.find(i => i.id === state.move.id);
-  e.preventDefault(); b.setPointerCapture(e.pointerId);
-  let pos = null;
-  const mv = ev => { const r = plan.getBoundingClientRect(); pos = { x: Math.max(6, Math.min(90, (ev.clientX - r.left) / r.width * 100)), y: Math.max(8, Math.min(92, (ev.clientY - r.top) / r.height * 100)) }; el.style.left = pos.x + '%'; el.style.top = pos.y + '%'; };
-  const up = () => { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up);
-    if (pos) { img.pin = pos; img.auto = false; state.cursor = { ...pos }; dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 0); render(); $('[data-move="ok"]')?.focus(); } };
-  b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-});
 function pinLL(lat, lng) {
   const m = cur(), img = m.images.find(i => i.id === state.sel);
-  if (state.move) { img.pin = { lat, lng }; img.auto = false; render(); $('[data-move="ok"]')?.focus(); return; }
   img.pin = { lat, lng }; img.auto = false;
   const nx = m.images.find(i => !i.pin); state.sel = nx ? nx.id : null;
   render(); toast(`‘${img.name}’ 위치를 찍었어요${nx ? ` · 다음은 ‘${nx.name}’` : ''}`); $('#plan')?.focus();
@@ -1478,7 +1464,7 @@ document.addEventListener('drop', e => {
 });
 function pin(x, y) {
   const m = cur(), img = m.images.find(i => i.id === state.sel);
-  if (state.move) { img.pin = { x: Math.max(6, Math.min(90, x)), y: Math.max(8, Math.min(92, y)) }; img.auto = false; state.cursor = { ...img.pin }; render(); $('[data-move="ok"]')?.focus(); return; }
+  if (state.move) { state.cursor = { x: Math.max(6, Math.min(90, x)), y: Math.max(8, Math.min(92, y)) }; render(); $('[data-move="ok"]')?.focus(); return; }
   img.pin = { x: Math.max(6, Math.min(90, x)), y: Math.max(8, Math.min(92, y)) }; img.auto = false;
   const nx = m.images.find(i => !i.pin); state.sel = nx ? nx.id : null; state.cursor = { x: 50, y: 50 };
   render(); toast(`‘${img.name}’ 위치를 찍었어요${nx ? ` · 다음은 ‘${nx.name}’` : ''}`); $('#plan')?.focus();

@@ -171,7 +171,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .title-edit.invalid { border: 1px solid var(--destructive); }
 .title-hint { margin: 4px 24px 0; }
 /* 지도 작업공간: 왼쪽 지도(스크롤해도 고정) + 오른쪽 사진 목록 */
-.ws { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); grid-template-areas: "mh lh" "map list"; column-gap: 24px; row-gap: 10px; }
+.ws { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr); grid-template-areas: "mh lh" "map list"; column-gap: 24px; row-gap: 10px; }
 /* 위 줄(범례 | 목록 머리)과 아래 줄(지도 | 목록)로 나눠, 지도 상자와 목록 상자의 위·아래 선을 맞춘다 */
 .ws-mhead { grid-area: mh; display: flex; align-items: center; min-height: 36px; }
 .ws-lhead { grid-area: lh; }
@@ -179,16 +179,19 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ws-list { grid-area: list; display: flex; flex-direction: column; gap: 8px; height: 0; min-height: 100%; overflow-y: auto; padding-right: 4px; }
 .ws-list-head { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .ws-list-head h3 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 화면이 좁아지면(사이드바가 보이는 1000px 안팎 등) 목록이 300px로 눌려 제목·상태 글자가 한 글자씩 깨진다
-   → 화면 너비가 아니라 작업공간 자체 너비를 기준으로, 좁으면 지도 위 · 목록 아래로 쌓는다 */
+/* 작업공간 자체 너비를 기준으로, 지도와 목록(최소 340px)을 나란히 둘 수 없을 만큼 좁을 때만 지도 위 · 목록 아래로 쌓는다.
+   예전 기준(900px)은 사이드바가 있는 1340px 미만 화면 전부에서 쌓여, 1280px 노트북에서 '찍기'를 누른 뒤 지도까지 스크롤해야 했다.
+   지금은 1024px 이상 모든 화면에서 작업공간이 839px 이상이라(1024~1279px는 사이드바를 접음) 항상 나란히 놓인다 */
 .panel-body:has(> .ws) { container: ws / inline-size; }
-@container ws (max-width: 900px) {
+@container ws (max-width: 760px) {
   .ws { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mh" "map" "lh" "list"; }
   .ws-lhead { margin-top: 12px; }
   .ws-list { height: auto; min-height: 0; }
 }
 /* 폰 너비: 목록 머리 한 줄에 다 들어가도록 진행 막대는 숨기고 숫자(위치 3/3)만 */
 @container ws (max-width: 360px) { .ws .ws-prog i { display: none; } }
+/* 나란히 놓였지만 목록이 340px 안팎으로 좁을 때(1280px 화면): 진행 막대를 빼서 '360이미지 3장' 제목이 잘리지 않게 */
+@container ws (min-width: 761px) and (max-width: 900px) { .ws .ws-prog i { display: none; } }
 .ws-list-head .del-sel { height: 36px; padding: 0 12px; color: var(--destructive); }
 .ws-prog { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ws-prog i { width: 48px; height: 4px; border-radius: 99px; background: var(--secondary); overflow: hidden; display: block; }
@@ -420,6 +423,10 @@ tbody th { font-weight: 500; }
 .img-ck:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--primary-foreground); }
 .row.checked { background: var(--secondary); }
 
+/* 공간 이름: 안내 문구(왼쪽)와 글자 수(오른쪽)를 한 줄에. 입력칸은 maxlength로 30자에서 멈춘다 */
+.hint-row { display: flex; justify-content: space-between; gap: 12px; }
+.hint-row #nameCnt { flex: none; font-variant-numeric: tabular-nums; }
+
 /* 하단 액션바 */
 .actionbar { position: sticky; bottom: 0; background: var(--background); border-top: 1px solid var(--border); padding: 12px 32px; display: flex; align-items: center; gap: 12px; }
 .actionbar .msg { flex: 1; color: var(--muted-foreground); }
@@ -440,6 +447,14 @@ dialog p { margin: 0 0 16px; color: var(--muted-foreground); }
 
 /* 모바일 지도 목록: 데스크톱에선 사이드바가 같은 역할을 하므로 숨김 */
 .m-maps { display: none; }
+.m-maps::-webkit-scrollbar { display: none; }
+.m-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.m-chip[aria-current="true"] { border-color: var(--foreground); background: var(--foreground); color: var(--primary-foreground); }
+.m-chip .cnt { font-size: 12px; font-weight: 500; opacity: .8; }
+.m-chip.add { border-style: dashed; border-color: var(--semantic-border); font-weight: 500; }
+/* 칩 순서 바꾸기: 마우스는 끌면 바로, 터치는 길게 눌러 집은 뒤 끈다(짧게 밀면 그냥 가로 스크롤) */
+.m-chip[data-mc] { touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.m-chip.lifting { position: relative; z-index: 2; cursor: grabbing; box-shadow: 0 6px 16px rgba(0,0,0,.18); transition: none; }
 @media (max-width: 900px) {
   .nav { padding: 0 16px; }
   .shell { flex-direction: column; }
@@ -461,14 +476,6 @@ dialog p { margin: 0 0 16px; color: var(--muted-foreground); }
   .toast { left: 16px; right: 16px; min-width: 0; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   /* 위아래 여백 = 칩을 집어 손을 따라 움직일 때 잘리지 않을 공간(바깥 여백을 그만큼 빼서 배치는 그대로) */
   .m-maps { display: flex; gap: 8px; overflow-x: auto; margin: -10px -16px 6px; padding: 12px 16px 14px; scrollbar-width: none; }
-  .m-maps::-webkit-scrollbar { display: none; }
-  .m-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .m-chip[aria-current="true"] { border-color: var(--foreground); background: var(--foreground); color: var(--primary-foreground); }
-  .m-chip .cnt { font-size: 12px; font-weight: 500; opacity: .8; }
-  .m-chip.add { border-style: dashed; border-color: var(--semantic-border); font-weight: 500; }
-  /* 칩 순서 바꾸기: 마우스는 끌면 바로, 터치는 길게 눌러 집은 뒤 끈다(짧게 밀면 그냥 가로 스크롤) */
-  .m-chip[data-mc] { touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .m-chip.lifting { position: relative; z-index: 2; cursor: grabbing; box-shadow: 0 6px 16px rgba(0,0,0,.18); transition: none; }
   .panel-head { padding: 16px 16px 0; }
   .panel-body { padding: 12px 16px 16px; }
   .title-hint { margin: 4px 16px 0; }
@@ -476,10 +483,57 @@ dialog p { margin: 0 0 16px; color: var(--muted-foreground); }
   .src-card { padding: 18px; }
   /* 지도·목록 쌓기는 위의 작업공간 너비 기준(@container ws)이 맡는다 */
 }
+/* 1024~1279px(작은 노트북 · 태블릿 가로): 사이드바 312px가 작업공간을 눌러 지도와 사진 목록이 위아래로 쌓였다.
+   → 사이드바를 접는다. 단계는 본문 위 스테퍼가, 지도 목록은 가로 칩이 대신한다(칩도 끌어서 순서를 바꿀 수 있다) */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .sidebar { display: none; }
+  .m-maps { display: flex; gap: 8px; overflow-x: auto; margin: -10px -32px -14px; padding: 12px 32px 14px; scrollbar-width: none; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .coach-tip, .pin.coach b { animation: none; } }
+
+/* 좁은 화면 차단: 1024px 미만에서는 작업 화면 대신 'PC에서 이용해 주세요' 안내만 보여준다.
+   기준은 잰 값 — 편집 화면은 972px 아래에서 360 보기 도구 막대(360px)가 가운데 칸을 넘치고, 900px부터는 3단이 세로로 무너진다.
+   등록 화면은 지도와 사진 목록을 나란히 둘 자리가 모자란다. 972px 다음의 표준 너비(태블릿 가로·작은 노트북)가 1024px.
+   CSS로만 가리므로 PC에서 창을 다시 넓히면 입력하던 내용이 그대로 남아 있다 */
+.pc-gate { display: none; }
+@media (max-width: 1023px) {
+  body > :not(.pc-gate) { display: none !important; }
+  body { height: auto; overflow: auto; }
+  .pc-gate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100vh; min-height: 100dvh; padding: 32px 24px; text-align: center; background: var(--background); }
+  .pc-gate .pg-logo { display: flex; align-items: flex-start; gap: 8px; position: absolute; top: 22px; left: 24px; }
+  .pc-gate .pg-ico { width: 56px; height: 56px; border-radius: 16px; background: var(--secondary); display: grid; place-items: center; margin-bottom: 4px; }
+  .pc-gate h1 { margin: 0; font-size: 22px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; color: var(--primary); }
+  .pc-gate p { margin: 0; max-width: 320px; font-size: 14px; line-height: 22px; color: var(--muted-foreground); word-break: keep-all; }
+  .pc-gate .pg-copy { margin-top: 12px; height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--primary); color: var(--primary-foreground); font: 600 15px/1 var(--font); cursor: pointer; }
+  .pc-gate .pg-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+  .pc-gate .pg-done:empty { display: none; }
+  .pc-gate .pg-done { font-weight: 500; color: var(--foreground); }
+  .pc-gate .pg-url { font-size: 12px; line-height: 18px; word-break: break-all; user-select: all; -webkit-user-select: all; }
+}
 </style>
 </head>
 <body>
+<section class="pc-gate" aria-labelledby="pcGateT">
+  <span class="pg-logo" role="img" aria-label="VT PARTNERS Admin">
+    <img src="assets/logo-vtpartners.svg" width="134.478" height="14.5235" alt="">
+    <img src="assets/logo-admin.svg" width="41.481" height="10.582" alt="" style="margin-top:2px">
+  </span>
+  <span class="pg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span>
+  <h1 id="pcGateT">PC에서 이용해 주세요</h1>
+  <p>공간 등록은 지도와 360이미지를 나란히 놓고 사진마다 위치를 찍는 작업이라, 넓은 화면이 필요해요.</p>
+  <p>화면 너비 1024px 이상인 PC나 태블릿 가로 화면에서 열어 주세요. PC라면 창을 넓히면 하던 작업이 그대로 이어져요.</p>
+  <button class="pg-copy" type="button" id="pgCopy">이 화면 링크 복사하기</button>
+  <p class="pg-done" id="pgDone" role="status"></p>
+  <a class="pg-back" href="spaces.html">내 공간으로 돌아가기</a>
+</section>
+<script>
+/* 좁은 화면 안내: 링크를 복사해 PC로 보내기. 복사가 막힌 브라우저에서는 주소를 글자로 보여준다 */
+document.getElementById('pgCopy').addEventListener('click', async () => {
+  const out = document.getElementById('pgDone');
+  try { await navigator.clipboard.writeText(location.href); out.className = 'pg-done'; out.textContent = '링크를 복사했어요. PC에서 붙여 넣어 열어 주세요.'; }
+  catch (e) { out.className = 'pg-done pg-url'; out.textContent = location.href; }
+});
+</script>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 
 <header class="nav">
@@ -760,8 +814,8 @@ function vBasics() {
   return `
   <div class="field">
     <label for="nameInput">공간 이름 <span class="req" aria-hidden="true">*</span></label>
-    <input class="input" id="nameInput" autocomplete="off" aria-required="true" placeholder="예: 가평 휴밸리" value="${esc(state.name)}" aria-invalid="${e1}" aria-describedby="nameHint${e1 ? ' nameErr' : ''}">
-    <span class="t-xs muted" id="nameHint">방문자에게 보이는 이름이에요. 30자까지 쓸 수 있어요.</span>
+    <input class="input" id="nameInput" autocomplete="off" maxlength="30" aria-required="true" placeholder="예: 가평 휴밸리" value="${esc(state.name)}" aria-invalid="${e1}" aria-describedby="nameHint${e1 ? ' nameErr' : ''}">
+    <span class="hint-row"><span class="t-xs muted" id="nameHint">방문자에게 보이는 이름이에요. 30자까지 쓸 수 있어요.</span><span class="t-xs muted" id="nameCnt" aria-hidden="true">${state.name.length} / 30</span></span>
     ${e1 ? '<span class="err" id="nameErr">공간 이름을 알려주세요.</span>' : ''}
   </div>
   <fieldset${e2 ? ' aria-describedby="scaleErr"' : ''}>
@@ -1056,7 +1110,7 @@ const NAME_HINTS = ['1층', '2층', '지하 1층', '야외'];
 
 /* ── 이벤트 ── */
 document.addEventListener('input', e => {
-  if (e.target.id === 'nameInput') { state.name = e.target.value.slice(0, 30); renderBar(); }
+  if (e.target.id === 'nameInput') { state.name = e.target.value.slice(0, 30); const c = $('#nameCnt'); if (c) c.textContent = `${state.name.length} / 30`; renderBar(); }
   if (e.target.id === 'mapName') {
     const v = e.target.value.slice(0, 20), ok = !!v.trim(), box = e.target.closest('.title-edit'), hint = $('.title-hint');
     cur().label = v; e.target.size = titleSize(v);

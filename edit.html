@@ -677,9 +677,9 @@ function renderPanel() {
           <button class="item-go" type="button" data-sel="${x.id}" data-k="sel${x.id}"><span class="item-ico">${ic(TYPES[x.type].icon)}</span>
             <span class="item-main"><b>${esc(label(x))}</b><span class="t-xs muted">${TYPES[x.type].name}</span></span></button>
         </li>`).join('')}</ul>`
-        : `<p class="t-sm muted" style="margin:0">아직 콘텐츠가 없어요. 이동 버튼을 넣으면 방문자가 다음 사진으로 넘어갈 수 있어요.</p>`}
+        : `<p class="t-sm muted" style="margin:0">이동 버튼을 넣으면 방문자가 다음 사진으로 넘어갈 수 있어요.</p>`}
     </section>
-    <section class="panel-sec grow" aria-live="polite">${c ? detail(c, others) : `<p class="t-sm muted" style="margin:0">목록이나 360 보기에서 콘텐츠를 고르면 여기서 고칠 수 있어요.</p>`}</section>`; });
+    <section class="panel-sec grow" aria-live="polite">${c ? detail(c, others) : p.c.length ? `<p class="t-sm muted" style="margin:0">목록이나 360 보기에서 콘텐츠를 고르면 여기서 고칠 수 있어요.</p>` : ''}</section>`; });
   bindPanel();
 }
 
@@ -818,7 +818,7 @@ function bindPanel() {
 function openPicker() {
   const p = curP();
   const rec = needMove(p) ? 'move' : null;
-  $('#pickD').textContent = `‘${p.name}’ 사진에 넣어요. 고른 뒤 360 보기에서 놓을 자리를 눌러주세요.`;
+  $('#pickD').textContent = `‘${p.name}’ 사진에 넣어요.`;
   $('#pickBody').innerHTML = GROUPS.map((g, gi) => `<div class="pick-group"><h3>${g}</h3><div class="pick-list">
     ${Object.entries(TYPES).filter(([, t]) => t.group === gi).map(([k, t]) => `<button class="pick${gi === 0 ? ' wide' : ''}${k === rec ? ' rec' : ''}" type="button" data-type="${k}">
       <span class="item-ico">${ic(t.icon, 18)}</span><span><b>${t.name}${k === rec ? ' <span class="badge ok" style="margin-left:4px">추천</span>' : ''}</b><span class="t-xs muted">${t.desc}</span></span></button>`).join('')}
@@ -861,7 +861,7 @@ function renderMapEditor() {
     : selP ? `<span class="sel-guide">‘${esc(selP.name)}’</span> 위치를 지도에서 눌러주세요. 키보드는 방향키로 옮기고 Enter로 찍어요.` : '오른쪽 목록에서 ‘찍기’를 누르고 지도에서 위치를 골라주세요.';
   const pinRow = p => `<li class="row" ${p.id === M.sel ? 'aria-current="true"' : ''}>
     <span class="row-go" style="cursor:default"><span class="th" style="${thumbBg(p)}"><b>${idx(p)}</b></span>
-      <span class="row-main"><span class="row-name">${esc(p.name)}</span>${M.pins[p.id] ? (overlapOf(p, M.pins) ? `<span class="t-xs" style="color:var(--warn);font-weight:600">위치 겹침</span>` : `<span class="t-xs" style="color:var(--accent);font-weight:600">위치 찍힘</span>`) : `<span class="t-xs" style="color:var(--warn);font-weight:600">위치 없음</span>`}</span></span>
+      <span class="row-main"><span class="row-name">${esc(p.name)}</span>${M.pins[p.id] ? (overlapOf(p, M.pins) ? `<span class="t-xs" style="color:var(--warn);font-weight:600">위치 겹침</span>` : '') : `<span class="t-xs" style="color:var(--warn);font-weight:600">위치 없음</span>`}</span></span>
     <button class="btn btn-outline btn-sm" type="button" data-pick="${p.id}" data-k="pick${p.id}">${p.id === M.sel ? '고르는 중' : M.pins[p.id] ? '바꾸기' : '찍기'}</button>
     ${M.pins[p.id] ? `<button class="btn btn-ghost btn-sm icon-btn" type="button" data-unpin="${p.id}" data-k="unpin${p.id}" aria-label="${esc(p.name)} 위치 지우기" title="위치 지우기">${ic('x')}</button>` : ''}
   </li>`;

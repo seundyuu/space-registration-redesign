@@ -595,9 +595,9 @@ document.getElementById('pgCopy').addEventListener('click', async () => {
 
 <script>
 const STEPS = [
-  { name: '공간 등록', hint: '이름과 크기' },
-  { name: '지도 추가하기', hint: '층이나 구역마다 지도와 360이미지' },
-  { name: '확인하기', hint: '빠진 게 없는지 보고 만들기' },
+  { name: '공간 등록', hint: '' },
+  { name: '지도 추가하기', hint: '' },
+  { name: '확인하기', hint: '' },
 ];
 const SKY = [['#9cc8f0','#d9c8a6'],['#a9d2f2','#7f9a6a'],['#c3d9ef','#a07d5e'],['#8fbde8','#5f7f58'],['#b8d4ee','#8e8a80'],['#9fc3e6','#6d8f73']];
 // 예시 사진 = 휴밸리 펜션(숙박) 객실 360 사진
@@ -771,10 +771,10 @@ function renderTitle() {
     // 제목은 되묻는 문장 대신 '이 단계에서 다루는 것', 설명은 할 일 한 줄
     ['공간 이름과 크기', '크기는 나중에 바꿀 수 있어요.'],
     needsName()
-      ? ['지도와 360이미지', '층이나 구역마다 지도를 한 장씩 만들어요. 붙인 이름은 방문자에게 그대로 보여요.']
+      ? ['지도와 360이미지', '층이나 구역마다 지도를 한 장씩 만들어요.']
       : ['지도와 360이미지', '지도를 올리고 사진마다 위치를 찍으면 방문자 화면의 지도에 핀이 생겨요.'],
     // 확인하기는 지금 만드는 공간 이름을 제목으로
-    [state.name.trim() || '확인하기', '빠진 게 없는지 보고 만들어주세요. 만든 뒤에도 내 공간의 ‘편집’에서 고칠 수 있어요.'],
+    [state.name.trim() || '확인하기', '만든 뒤에도 내 공간의 ‘편집’에서 고칠 수 있어요.'],
   ][state.step];
   $('#titleBlock').innerHTML = `<h1 class="t-3xl" tabindex="-1">${esc(t[0])}</h1><p class="t-sm muted">${t[1]}</p>`;
 }
@@ -803,10 +803,10 @@ function renderSidebar() {
     STEPS[2].hint,
   ];
   const tips = [
-    tip('history', '임시 저장', '입력한 내용을 저장해 두고 나중에 이어서 등록할 수 있어요.'),
+    '',
     needsName() ? tip('arrowUpDown', '보이는 순서예요', '위에서부터 방문자에게 보이는 순서예요. 왼쪽 목록에서 끌어서 바꿀 수 있어요.')
                 : tip('layers', '구역이 더 있나요?', '층이나 구역이 더 있으면 복합 공간으로 바꿔주세요.'),
-    tip('history', '나중에 이어서 채우기', '다 못 채운 지도는 공간을 만든 뒤 내 공간의 ‘편집’에서 이어서 채울 수 있어요.'),
+    '',
   ];
   $('#sidebar').innerHTML = `
     <section class="side-sec" aria-labelledby="flowH">
@@ -814,7 +814,7 @@ function renderSidebar() {
       <ol class="flow">${STEPS.map((s, i) => { const curr = i === state.step, d = stepDone(i) && !curr;
         return `<li class="${d ? 'done' : ''}"${curr ? ' aria-current="step"' : ''}>
           <button class="flow-btn" type="button" data-goto-step="${i}"><span class="no" aria-hidden="true">${d ? '✓' : i + 1}</span>
-            <span class="flow-txt"><span class="t-sm-sb">${s.name}<span class="sr-only">${d ? ' (완료)' : ''}</span></span><span class="t-xs muted">${esc(sum[i])}</span></span></button>
+            <span class="flow-txt"><span class="t-sm-sb">${s.name}<span class="sr-only">${d ? ' (완료)' : ''}</span></span>${sum[i] ? `<span class="t-xs muted">${esc(sum[i])}</span>` : ''}</span></button>
           ${i === 1 && curr && n ? mapsSub() : ''}
         </li>`; }).join('')}</ol>
     </section>
@@ -831,7 +831,7 @@ function vBasics() {
   <div class="field">
     <label for="nameInput">공간 이름 <span class="req" aria-hidden="true">*</span></label>
     <input class="input" id="nameInput" autocomplete="off" maxlength="30" aria-required="true" placeholder="예: 가평 휴밸리" value="${esc(state.name)}" aria-invalid="${e1}" aria-describedby="nameHint${e1 ? ' nameErr' : ''}">
-    <span class="hint-row"><span class="t-xs muted" id="nameHint">방문자에게 보이는 이름이에요. 30자까지 쓸 수 있어요.</span><span class="t-xs muted" id="nameCnt" aria-hidden="true">${state.name.length} / 30</span></span>
+    <span class="hint-row"><span class="t-xs muted" id="nameHint">방문자에게 보이는 이름이에요.</span><span class="t-xs muted" id="nameCnt" aria-hidden="true">${state.name.length} / 30</span></span>
     ${e1 ? '<span class="err" id="nameErr">공간 이름을 알려주세요.</span>' : ''}
   </div>
   <fieldset${e2 ? ' aria-describedby="scaleErr"' : ''}>
@@ -917,14 +917,14 @@ function mapBody(m) {
   // 한 영역엔 질문 하나(One Thing), 기능 이름보다 얻는 것 먼저(Value First), 추천을 붙여 고르기 쉽게(Easy to Answer), 왜 묻는지 한 줄(Explain Why)
   return `<div class="src-sec${needsName() ? ' split' : ''}" role="group" aria-labelledby="srcH">
     <h3 class="t-base-sb src-sec-h" id="srcH">지도를 어떻게 만들까요?</h3>
-    <p class="t-sm muted src-sec-sub">방문자가 보는 지도의 바탕이 돼요. 만든 뒤에도 ⋯ 메뉴에서 바꿀 수 있어요.</p>
+    <p class="t-sm muted src-sec-sub">만든 뒤에도 ⋯ 메뉴에서 바꿀 수 있어요.</p>
     <div class="src-grid">
       <button class="src-card" type="button" data-src="naver">
         <span class="src-ico">${icon('map-pin', 22)}</span>
         <span class="src-body">
           <span class="src-title"><span class="t-base-sb">네이버 지도</span><span class="src-rec">추천</span></span>
           <span class="t-sm">사진만 올리면 위치가 자동으로 찍혀요</span>
-          <span class="t-xs muted">평면도 없이 바로 · 야외나 넓은 곳에 잘 맞아요</span>
+          <span class="t-xs muted">야외나 넓은 곳에 잘 맞아요</span>
         </span>
         <span class="src-go" aria-hidden="true">›</span>
       </button>
@@ -933,7 +933,7 @@ function mapBody(m) {
         <span class="src-body">
           <span class="src-title"><span class="t-base-sb">평면도 올리기</span></span>
           <span class="t-sm">평면도나 안내도 위에 위치를 직접 찍어요</span>
-          <span class="t-xs muted">건물 안·층별 공간에 잘 맞아요 · PNG·JPG 20MB까지</span>
+          <span class="t-xs muted">건물 안·층별 공간에 잘 맞아요</span>
         </span>
         <span class="src-go" aria-hidden="true">›</span>
       </button>
@@ -968,7 +968,7 @@ function workspace(m) {
   const todo = m.images.filter(i => !i.pin), ok = m.images.filter(i => i.pin);
   const c = state.cursor;
   return `<div class="ws">
-    <div class="ws-mhead"><p class="map-legend t-xs muted">${m.source === 'naver' ? '<span><i style="background:var(--accent)"></i>자동으로 찍힘</span>' : ''}<span><i style="box-shadow:inset 0 0 0 2px var(--accent)"></i>직접 찍음</span></p></div>
+    <div class="ws-mhead">${m.source === 'naver' ? '<p class="map-legend t-xs muted"><span><i style="background:var(--accent)"></i>자동으로 찍힘</span><span><i style="box-shadow:inset 0 0 0 2px var(--accent)"></i>직접 찍음</span></p>' : ''}</div>
     <div class="ws-lhead">${m.images.length ? listHead(m) : '<div class="ws-list-head"><h3 id="imgH" class="t-base-sb">360이미지</h3></div>'}</div>
     <div class="ws-map">
       ${m.source === 'naver' && nv.status !== 'ready' ? `<p class="nv-note t-xs" role="status">${{ loading: '네이버 지도를 불러오는 중이에요…', nokey: '지금은 예시 지도예요. 네이버 지도 Client ID를 넣으면 실제 지도로 바뀌어요.', failed: '네이버 지도 인증에 실패해 예시 지도로 보여요. Client ID와 등록한 서비스 URL을 확인해주세요.', blocked: '이 화면에서는 네이버 지도를 불러올 수 없어 예시 지도로 보여요. 실제 지도는 GitHub Pages 주소에서 볼 수 있어요.' }[nv.status] || ''}</p>` : ''}
@@ -984,7 +984,7 @@ function workspace(m) {
       <p class="sr-only" id="crossPos" aria-live="polite">${s ? (isReal(m) ? '방향키로 지도를 옮겨 가운데 십자선에 맞추고 Enter로 찍어요.' : `가로 ${Math.round(c.x)}%, 세로 ${Math.round(c.y)}%`) : ''}</p>
     </div>
     <div class="ws-list${m.images.length ? '' : ' is-empty'}" aria-labelledby="imgH">
-      ${m.images.length ? `${uploading(m) ? `<p class="up-sum t-xs" id="upSum" role="status">${upSum(m)}</p>` : ''}<p class="t-xs ${s ? 'sel-guide' : todo.length ? 'muted' : 'ok-text'}" id="wsGuide">${guide(m)}</p>
+      ${m.images.length ? `${uploading(m) ? `<p class="up-sum t-xs" id="upSum" role="status">${upSum(m)}</p>` : ''}<p class="${s || todo.length ? `t-xs ${s ? 'sel-guide' : 'muted'}` : 'sr-only'}" id="wsGuide">${guide(m)}</p>
         ${todo.length ? `<h4 class="group-h">위치를 찍어야 해요 · ${todo.length}</h4><ul class="rows">${todo.map(row).join('')}</ul>` : ''}
         ${ok.length ? `<h4 class="group-h">위치가 찍힌 사진 · ${ok.length}</h4><ul class="rows">${ok.map(row).join('')}</ul>` : ''}`
       : `<div class="drop img-empty" data-drop="img">
@@ -1023,7 +1023,7 @@ function row(img) {
   return `<li class="row${ck ? ' checked' : ''}${coach ? ' coach' : ''}${hl ? ' hl' : ''}"${sel ? ' aria-current="true"' : ''}>
     <input class="img-ck" type="checkbox" data-ck="${img.id}"${ck ? ' checked' : ''} aria-label="${esc(img.name)} 선택">
     <span class="row-th" style="background:${img.url ? `url('${img.url}') center/cover` : `linear-gradient(180deg,${img.c[0]} 0 55%,${img.c[1]} 55%)`}" aria-hidden="true"><b>${n}</b>${up ? `<i class="row-up" data-up-ring="${img.id}" style="--p:${img.up}"></i>` : ''}</span>
-    <span class="row-main"><span class="t-sm-sb row-name">${esc(img.name)}</span>${up ? `<span class="t-xs muted" data-up-txt="${img.id}">올리는 중 ${Math.round(img.up)}%</span>` : `<span class="t-xs ${img.pin ? 'ok-text' : 'muted'}${canGps ? ' row-st' : ''}">${status}${canGps ? `<button class="row-gps" type="button" data-gps="${img.id}" aria-label="${esc(img.name)} GPS 위치로 되돌리기">GPS로 되돌리기</button>` : ''}</span>`}${coach ? `<span class="coach-tip t-xs">지도에서 ${n}번 위치가 맞는지 확인해 보세요</span>` : ''}</span>
+    <span class="row-main"><span class="t-sm-sb row-name">${esc(img.name)}</span>${up ? `<span class="t-xs muted" data-up-txt="${img.id}">올리는 중 ${Math.round(img.up)}%</span>` : m.source !== 'naver' ? '' : `<span class="t-xs ${img.pin ? 'ok-text' : 'muted'}${canGps ? ' row-st' : ''}">${status}${canGps ? `<button class="row-gps" type="button" data-gps="${img.id}" aria-label="${esc(img.name)} GPS 위치로 되돌리기">GPS로 되돌리기</button>` : ''}</span>`}${coach ? `<span class="coach-tip t-xs">지도에서 ${n}번 위치가 맞는지 확인해 보세요</span>` : ''}</span>
     <button class="btn ${sel ? 'btn-primary' : 'btn-outline'} row-btn${!sel && !img.pin ? ' todo' : ''}" type="button" data-sel="${img.id}" aria-pressed="${sel}" aria-label="${esc(img.name)} 위치 ${sel ? (state.move ? '옮기는 중, 취소' : '고르는 중, 취소') : img.pin ? '바꾸기' : '찍기'}">${sel ? (state.move ? '옮기는 중' : '고르는 중') : img.pin ? '바꾸기' : '찍기'}</button>
     <button class="btn btn-ghost icon-btn row-del" type="button" data-del="${img.id}" aria-label="${esc(img.name)} 삭제"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
   </li>`;
@@ -1049,7 +1049,7 @@ function vReview() {
           <span class="rv-state t-xs">${ok ? '' : !m.map ? '지도가 없어요' : !n ? '사진이 없어요' : `${n - p}장 남았어요`}</span>
           <button class="btn btn-outline rv-go" type="button" data-goto="${i}" aria-label="${esc(dn(m, i))} 수정하기">수정하기</button>
         </li>`; }).join('')}</ol>
-      <p class="t-xs muted rv-cap">위에서부터 방문자에게 보이는 순서예요.</p>
+      ${state.maps.length > 1 ? '<p class="t-xs muted rv-cap">위에서부터 방문자에게 보이는 순서예요.</p>' : ''}
     </div>
   </section>
   <fieldset class="panel" style="padding:8px 20px">

@@ -568,7 +568,7 @@ function renderSideInner() {
     <section class="side-sec" aria-labelledby="photosH">
       ${todoP.length ? `<div class="todo">
         <span class="todo-ico">${ic('alert', 18)}</span>
-        <p class="t-sm-sb">할 일이 남은 사진 ${todoP.length}장</p>
+        <p class="t-sm-sb">남은 사진 ${todoP.length}장</p>
         <p class="t-xs" style="color:#7c2d12">${[noPin && `위치 없음 ${noPin}장`, lap && `위치 겹침 ${lap}장`, noMove && `이동 버튼 없음 ${noMove}장`].filter(Boolean).join(' · ')}</p>
         <button class="btn btn-outline btn-sm" type="button" id="todoBtn" data-k="todo" aria-pressed="${S.filter === 'todo'}">${S.filter === 'todo' ? '전체 보기' : '할 일만 보기'}</button>
       </div>` : ''}
